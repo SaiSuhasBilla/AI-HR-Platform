@@ -25,3 +25,12 @@ The platform is split into two experiences: one for the HR team, and one for the
 * **NLP & Deep Learning:** Hugging Face `transformers` (BERT Large for Q&A), `sentence-transformers` (for grading semantic similarity), and `NLTK` (for text cleaning).
 
 
+![Screenshot_31-3-2026_154721_localhost](https://github.com/user-attachments/assets/1c65788d-75f9-464b-ac0c-d9863359ae32)
+
+
+![Screenshot_31-3-2026_154743_localhost](https://github.com/user-attachments/assets/fa47e2c2-8935-4065-a48a-257d2d15ee86)
+
+![Screenshot_31-3-2026_155259_localhost](https://github.com/user-attachments/assets/a30ac4df-3f35-43f0-a00f-db1be8c1aac4)
+
+![Screenshot_31-3-2026_155411_localhost](https://github.com/user-attachments/assets/c1d3ed14-fd59-4b04-aa7f-64727ac00bcc)
+
