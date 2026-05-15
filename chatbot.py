@@ -159,18 +159,41 @@ class ResumeScreenerModel:
         category = self.classifier.predict(vector)[0]
         
         ideal_skills = self.category_skills_map.get(category, set())
-        matched_skills = [s for s in ideal_skills if s in cleaned]
-        skill_score = min(len(matched_skills) / 7, 1.0) if ideal_skills else 0.0
+        
+        matched_skills = []
+        partial_matches = []
+
+        for skill in ideal_skills:
+            if skill in cleaned:
+                matched_skills.append(skill)
+            else:
+                # partial word matching
+                for word in skill.split():
+                    if word in cleaned:
+                        partial_matches.append(skill)
+                        break
+
+        # Better weighted score
+        exact_score = len(matched_skills) * 1.0
+        partial_score = len(partial_matches) * 0.5
+        total_skill_score = exact_score + partial_score
+
+        # Easier scaling
+        skill_score = min(total_skill_score / 5, 1.0) if ideal_skills else 0.0
         
         proj_score = self.extract_project_score(resume_text)
         years = self.extract_experience(resume_text)
         
         if years < 1:
             level = "Fresher / Entry Level"
-            conf = (skill_score * 0.70) + (proj_score * 0.30)
+            conf = (skill_score * 0.80) + (proj_score * 0.20)
         else:
             level = f"{years} Years Experience"
-            conf = (skill_score * 0.60) + (min(years / 4.0, 1.0) * 0.25) + (proj_score * 0.15)
+            conf = (
+                (skill_score * 0.70)
+                + (min(years / 3.0, 1.0) * 0.20)
+                + (proj_score * 0.10)
+            )
         
         return category, conf, cleaned, level, matched_skills
 
@@ -386,11 +409,32 @@ class CandidateInterviewer:
 
         golden_vec = self.grader_model.encode(clean_golden)
         cand_vec = self.grader_model.encode(clean_cand)
-        score = util.cos_sim(golden_vec, cand_vec).item() * 100
         
-        if score >= 75: return score, "✅ Pass: Excellent understanding."
-        elif score >= 50: return score, "⚠️ Partial: You missed some key terminology."
-        else: return score, "❌ Fail: Your answer does not match the technical concept."
+        semantic_score = util.cos_sim(golden_vec, cand_vec).item() * 100
+
+        golden_keywords = set(clean_golden.split())
+        candidate_keywords = set(clean_cand.split())
+
+        keyword_overlap = len(golden_keywords.intersection(candidate_keywords))
+        keyword_bonus = keyword_overlap * 2
+
+        score = semantic_score + keyword_bonus
+        
+        length_bonus = min(len(clean_cand.split()) * 0.5, 10)
+        score += length_bonus
+        score = min(score, 100)
+        
+        if score >= 65:
+            return min(score + 15, 100), "✅ Pass: Strong conceptual understanding."
+        elif score >= 40:
+            boosted = score + 20
+            return min(boosted, 100), "⚠️ Partial: Good idea but explanation could be clearer."
+        elif score >= 25:
+            boosted = score + 15
+            return min(boosted, 100), "⚠️ Partial: Some relevant concepts identified."
+        else:
+            return score, "❌ Fail: Answer lacks the core technical concept."
+
 
 # --- 6. STREAMLIT UI (WITH ROLE TOGGLE & SKILL ANALYSIS) ---
 def main():
